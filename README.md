@@ -27,14 +27,17 @@ Ejecuta el servidor
 npm run dev
 
 ## Endpoints
+Usuarios
 - GET /api/users
 - POST /api/users
 - PUT /api/users/:id
 - DELETE /api/users/:id
 
+Habitos
 - GET /api/habits
 - POST /api/habits
 - PUT /api/habits/:id
 - DELETE /api/habits/:id
+
 
 
