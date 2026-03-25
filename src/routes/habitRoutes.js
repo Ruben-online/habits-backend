@@ -1,13 +1,14 @@
 const express = require('express')
 const router = express.Router()
 const habitController = require('../controllers/habitController')
+const authMiddleware = require('../middleware/authMiddleware')
 
-// CRUD de habitos
-router.post('/', habitController.createHabit)           // Crear
-router.get('/', habitController.getHabits)             // Listar todos
-router.get('/:id', habitController.getHabitById)       // Obtener 1 hábito
-router.put('/:id', habitController.updateHabit)        // Actualizar
-router.delete('/:id', habitController.deleteHabit)     // Eliminar
-router.patch('/:id/complete', habitController.completeHabit) // Marcar completado
+// TODAS las rutas protegidas con middleware
+router.post('/', authMiddleware, habitController.createHabit)
+router.get('/', authMiddleware, habitController.getHabits)
+router.get('/:id', authMiddleware, habitController.getHabitById)
+router.put('/:id', authMiddleware, habitController.updateHabit)
+router.delete('/:id', authMiddleware, habitController.deleteHabit)
+router.patch('/:id/complete', authMiddleware, habitController.completeHabit)
 
 module.exports = router

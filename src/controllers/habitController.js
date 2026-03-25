@@ -1,5 +1,12 @@
 const Habit = require('../models/Habit')
 
+// Función para normalizar fecha
+const normalizeDate = (date) => {
+  const d = new Date(date)
+  d.setHours(0, 0, 0, 0)
+  return d
+}
+
 // Crear habito
 const createHabit = async (req, res) => {
   try {
@@ -10,10 +17,28 @@ const createHabit = async (req, res) => {
   }
 }
 
-// Listar todos los habitos
+// Listar todos los habitos (CON VALIDACIÓN DE RACHA)
 const getHabits = async (req, res) => {
   try {
-    const habits = await Habit.find().populate('user', 'name email') // trae datos basicos del usuario
+    const habits = await Habit.find().populate('user', 'name email')
+
+    const today = normalizeDate(new Date())
+
+    // Revisar cada hábito
+    for (let habit of habits) {
+      if (habit.lastCompleted) {
+        const lastCompleted = normalizeDate(habit.lastCompleted)
+
+        const diffDays = (today - lastCompleted) / 86400000
+
+        // Si pasaron más de 1 día → perdió racha
+        if (diffDays > 1) {
+          habit.currentStreak = 0
+          await habit.save()
+        }
+      }
+    }
+
     res.json(habits)
   } catch (error) {
     res.status(500).json({ message: error.message })
@@ -31,7 +56,7 @@ const getHabitById = async (req, res) => {
   }
 }
 
-// Actualizar habito (titulo o descripcion)
+// Actualizar habito
 const updateHabit = async (req, res) => {
   try {
     const habit = await Habit.findByIdAndUpdate(req.params.id, req.body, { new: true })
@@ -59,22 +84,19 @@ const completeHabit = async (req, res) => {
     const habit = await Habit.findById(req.params.id)
     if (!habit) return res.status(404).json({ message: 'Habito no encontrado' })
 
-    const today = new Date()
-    today.setHours(0, 0, 0, 0) // normalizar a medianoche
+    const today = normalizeDate(new Date())
 
     let lastCompleted = habit.lastCompleted
-    if (lastCompleted) lastCompleted.setHours(0, 0, 0, 0)
+    if (lastCompleted) lastCompleted = normalizeDate(lastCompleted)
 
-    // Si el ultimo completado fue ayer, racha +1
-    if (lastCompleted && (today - lastCompleted === 86400000)) {
+    const diffDays = lastCompleted ? (today - lastCompleted) / 86400000 : null
+
+    if (diffDays === 1) {
       habit.currentStreak += 1
-    } 
-    // Si no se completo ayer o nunca, racha se reinicia a 1
-    else if (!lastCompleted || (today - lastCompleted > 86400000)) {
+    } else if (diffDays > 1 || diffDays === null) {
       habit.currentStreak = 1
     }
 
-    // Actualizar mejor racha si aplica
     if (habit.currentStreak > habit.bestStreak) {
       habit.bestStreak = habit.currentStreak
     }
