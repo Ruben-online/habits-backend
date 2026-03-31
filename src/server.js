@@ -1,9 +1,17 @@
-require('dotenv').config();
-const app = require('./app');
+const express = require("express")
+const cors = require("cors")
 
-const PORT = process.env.PORT || 3000;
+const app = express()
 
-// Levanta el servidor en el puerto configurado
-app.listen(PORT, () => {
-    console.log(`Servidor corriendo en el puerto: ${PORT}`);
-});
+app.use(cors())
+app.use(express.json())
+
+// 🔥 RUTAS
+const habitRoutes = require("./routes/habitRoutes")
+const authRoutes = require("./routes/authRoutes")
+
+// ✅ ENDPOINTS CORRECTOS
+app.use("/api/habits", habitRoutes)
+app.use("/api/auth", authRoutes)
+
+module.exports = app
