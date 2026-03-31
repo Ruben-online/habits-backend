@@ -1,37 +1,47 @@
 const Habit = require('../models/Habit')
 
-// Función para normalizar fecha
+// Normalizar fecha
 const normalizeDate = (date) => {
   const d = new Date(date)
   d.setHours(0, 0, 0, 0)
   return d
 }
 
-// Crear habito
+// ➕ CREAR HÁBITO (FIX PRINCIPAL)
 const createHabit = async (req, res) => {
   try {
-    const habit = await Habit.create(req.body)
-    res.status(201).json({ message: 'Habito creado', habit })
+    const habit = await Habit.create({
+      title: req.body.title,
+      description: req.body.description,
+      user: req.user._id // 🔥 CLAVE
+    })
+
+    res.status(201).json({
+      message: 'Habito creado',
+      habit
+    })
+
   } catch (error) {
-    res.status(400).json({ message: 'Error al crear habito', error: error.message })
+    res.status(400).json({
+      message: 'Error al crear habito',
+      error: error.message
+    })
   }
 }
 
-// Listar todos los habitos (CON VALIDACIÓN DE RACHA)
+// 📌 LISTAR HÁBITOS SOLO DEL USUARIO (FIX IMPORTANTE)
 const getHabits = async (req, res) => {
   try {
-    const habits = await Habit.find().populate('user', 'name email')
+    const habits = await Habit.find({ user: req.user._id })
 
     const today = normalizeDate(new Date())
 
-    // Revisar cada hábito
     for (let habit of habits) {
       if (habit.lastCompleted) {
         const lastCompleted = normalizeDate(habit.lastCompleted)
 
         const diffDays = (today - lastCompleted) / 86400000
 
-        // Si pasaron más de 1 día → perdió racha
         if (diffDays > 1) {
           habit.currentStreak = 0
           await habit.save()
@@ -40,49 +50,72 @@ const getHabits = async (req, res) => {
     }
 
     res.json(habits)
+
   } catch (error) {
     res.status(500).json({ message: error.message })
   }
 }
 
-// Obtener habito por ID
+// 🔍 GET BY ID
 const getHabitById = async (req, res) => {
   try {
-    const habit = await Habit.findById(req.params.id).populate('user', 'name email')
-    if (!habit) return res.status(404).json({ message: 'Habito no encontrado' })
+    const habit = await Habit.findById(req.params.id)
+
+    if (!habit) {
+      return res.status(404).json({ message: 'Habito no encontrado' })
+    }
+
     res.json(habit)
+
   } catch (error) {
     res.status(500).json({ message: error.message })
   }
 }
 
-// Actualizar habito
+// ✏️ UPDATE
 const updateHabit = async (req, res) => {
   try {
-    const habit = await Habit.findByIdAndUpdate(req.params.id, req.body, { new: true })
-    if (!habit) return res.status(404).json({ message: 'Habito no encontrado' })
+    const habit = await Habit.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true }
+    )
+
+    if (!habit) {
+      return res.status(404).json({ message: 'Habito no encontrado' })
+    }
+
     res.json({ message: 'Habito actualizado', habit })
+
   } catch (error) {
     res.status(400).json({ message: error.message })
   }
 }
 
-// Eliminar habito
+// ❌ DELETE
 const deleteHabit = async (req, res) => {
   try {
     const habit = await Habit.findByIdAndDelete(req.params.id)
-    if (!habit) return res.status(404).json({ message: 'Habito no encontrado' })
+
+    if (!habit) {
+      return res.status(404).json({ message: 'Habito no encontrado' })
+    }
+
     res.json({ message: 'Habito eliminado' })
+
   } catch (error) {
     res.status(500).json({ message: error.message })
   }
 }
 
-// Marcar habito como completado
+// ✔ COMPLETAR HÁBITO
 const completeHabit = async (req, res) => {
   try {
     const habit = await Habit.findById(req.params.id)
-    if (!habit) return res.status(404).json({ message: 'Habito no encontrado' })
+
+    if (!habit) {
+      return res.status(404).json({ message: 'Habito no encontrado' })
+    }
 
     const today = normalizeDate(new Date())
 
@@ -93,7 +126,7 @@ const completeHabit = async (req, res) => {
 
     if (diffDays === 1) {
       habit.currentStreak += 1
-    } else if (diffDays > 1 || diffDays === null) {
+    } else {
       habit.currentStreak = 1
     }
 
@@ -105,6 +138,7 @@ const completeHabit = async (req, res) => {
     await habit.save()
 
     res.json({ message: 'Habito completado', habit })
+
   } catch (error) {
     res.status(500).json({ message: error.message })
   }
